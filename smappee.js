@@ -51,7 +51,6 @@ async function refreshAccessToken() {
                 refresh_token, refresh_token
             })
         );
-        console.log("%s: Got feedback refresh_token from Smappee: %s", new Date().toISOString(), response.data);
         storeTokens(response.data);
         return access_token;
     } catch(error) {

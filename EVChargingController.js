@@ -8,16 +8,15 @@ let smartChargingEnabled = true;
 let chargingModes = new Set(["OVERRULED", "PAUSED", "CHARGING"]);
 
 async function setEVPower(percentage) {
-    //let allowToBeOverruled = true;
-
     if(!smartChargingEnabled) {
         console.log("%s: Process is overruled", new Date().toISOString());
         if(allowToBeOverruled) {
-            setChargingModeState("OVERRULED");
             console.log("%s: Process is overruled, go back to default, charging mode", new Date().toISOString());
-            await setChargingMode(30);  
-            appliedPercentage = 30;
-            allowToBeOverruled = false;
+            if(await setChargingMode(30)) {
+                setChargingModeState("OVERRULED");
+                appliedPercentage = 30;
+                allowToBeOverruled = false;
+            }
         }
         return;
     } else {
@@ -26,19 +25,22 @@ async function setEVPower(percentage) {
 
     if(percentage != appliedPercentage) {
         console.log("%s: Percentage can be changed to : %s", new Date().toISOString(), percentage);
-        appliedPercentage = percentage;
     } else {
         //console.debug("%s No change in percentage, no need to do anything", new Date().toISOString());
         return;
     }
 
-    if( await getAccessToken() ) {
-        if(appliedPercentage == 0) {
-            setChargingModeState("PAUSED");
-            await pauseCharging()
+    if(await getAccessToken()) {
+        let updateSucceeded = false;
+        if(percentage == 0) {
+            updateSucceeded = await pauseCharging();
         } else {
-            setChargingModeState("CHARGING");
-            await setChargingMode(percentage); 
+            updateSucceeded = await setChargingMode(percentage);
+        }
+
+        if(updateSucceeded) {
+            appliedPercentage = percentage;
+            setChargingModeState(percentage == 0 ? "PAUSED" : "CHARGING");
         }
     } else {
         console.error("%s: No access_token available, bail out", new Date().toISOString());

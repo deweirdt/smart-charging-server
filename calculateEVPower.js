@@ -49,8 +49,7 @@ function calculateEVPower(gridPower) {
         return 0;
     }
 
-    availablePower = 0;
-    availablePower = gridPower - currentConsumption;
+    const availablePower = gridPower - currentConsumption;
 
     if(availablePower > 0 ) {
         console.log("%s: Not sufficient power", new Date().toISOString());

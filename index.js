@@ -7,9 +7,8 @@ const CHECK_INTERVAL = config.processing.interval;
 let log_recommended = null;
 async function monitorPower() {
     const power = await getP1Power();
-    //console.log("Power read from P1: ", power);
     if(power != null) {
-        recommendedPercentage = await calculateEVPower(power);
+        const recommendedPercentage = await calculateEVPower(power);
         if( log_recommended != recommendedPercentage ) {
             console.debug("%s Current power is: %d, recommending %d", new Date().toISOString(), power, recommendedPercentage);
             log_recommended = recommendedPercentage;
@@ -51,12 +50,12 @@ app.get("/percentage", (req, res) => {
     res.json({"percentage": percentage});
 })
 
-app.post("/smartcharging", (req, res) => {
+app.post("/smartcharging", async (req, res) => {
     const { smartcharging } = req.body;
     if(typeof smartcharging !== "boolean") {
         return res.status(400).json({error: "Invalid request. 'smartcharging' must be true or false"});
     }
-    setSmartCharging(smartcharging);
+    await setSmartCharging(smartcharging);
     res.json({'smartcharging': smartcharging});
 })
 
@@ -71,4 +70,16 @@ app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}.`);
 });
 
-setInterval(monitorPower, CHECK_INTERVAL);
+function scheduleMonitoring() {
+    setTimeout(async () => {
+        try {
+            await monitorPower();
+        } catch (error) {
+            console.error("%s: Monitoring cycle failed", new Date().toISOString(), error);
+        } finally {
+            scheduleMonitoring();
+        }
+    }, CHECK_INTERVAL);
+}
+
+scheduleMonitoring();
